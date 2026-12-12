@@ -1,0 +1,7 @@
+{
+  "name": "app.turbofetch.host",
+  "description": "Turbofetch download capture host",
+  "path": "REPLACE_WITH_ABSOLUTE_PATH/turbofetch-native-host",
+  "type": "stdio",
+  "allowed_extensions": ["turbofetch-capture@turbofetch.app"]
+}

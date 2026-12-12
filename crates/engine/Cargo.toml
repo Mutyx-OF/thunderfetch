@@ -1,0 +1,51 @@
+[package]
+name = "turbofetch-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Headless high-throughput download engine with positional writes and work stealing"
+
+[lib]
+name = "turbofetch_engine"
+path = "src/lib.rs"
+
+[features]
+default = []
+# HTTP/3 needs the unstable reqwest cfg flag:
+#   RUSTFLAGS='--cfg reqwest_unstable' cargo build --features http3
+http3 = ["reqwest/http3"]
+
+[dependencies]
+tokio.workspace = true
+tokio-util.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+hickory-resolver.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+crossbeam-deque.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+uuid.workspace = true
+sha2.workspace = true
+md-5.workspace = true
+hex.workspace = true
+redb.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+libc.workspace = true
+base64.workspace = true
+librqbit = "9.1.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

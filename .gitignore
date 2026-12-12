@@ -1,0 +1,38 @@
+# Build output
+/target
+/dist
+/node_modules
+src-tauri/target
+src-tauri/gen
+
+# Logs and temp files
+*.log
+/tmp
+*.tmp
+
+# App data (the download database lives in the OS app-data folder,
+# but keep any local copy or test state out of git)
+*.redb
+*.tfstate.redb
+/app-data
+/downloads
+
+# Local env files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local tool folders
+.freebuff/
+.cloud-attachments/
+
+# Note: extension/icons/*.png and src-tauri/icons/* are source assets and
+# must stay in git.

@@ -1,0 +1,7 @@
+{
+  "name": "app.turbofetch.host",
+  "description": "Turbofetch download capture host",
+  "path": "REPLACE_WITH_ABSOLUTE_PATH/turbofetch-native-host",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://REPLACE_WITH_EXTENSION_ID/"]
+}

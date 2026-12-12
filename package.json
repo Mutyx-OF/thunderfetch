@@ -1,0 +1,25 @@
+{
+  "name": "turbofetch-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Turbofetch desktop UI (Svelte 5 + Tailwind CSS)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.2.0",
+    "svelte": "^5.20.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@tailwindcss/vite": "^4.0.6",
+    "svelte-check": "^4.1.4",
+    "tailwindcss": "^4.0.6",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

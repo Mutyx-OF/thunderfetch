@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Turbofetch Capture",
+  "version": "0.4.0",
+  "description": "Send browser downloads, video links and magnets to Turbofetch with cookies, referer and user agent intact.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "turbofetch-capture@turbofetch.app",
+      "strict_min_version": "115.0"
+    }
+  },
+  "permissions": [
+    "downloads",
+    "cookies",
+    "contextMenus",
+    "nativeMessaging",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Turbofetch",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}
