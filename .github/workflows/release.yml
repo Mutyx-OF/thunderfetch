@@ -1,7 +1,7 @@
 # Turbofetch release builds.
 # GitHub Actions builds the Windows and macOS installers on native runners.
-# Push a tag like v0.1.0 (or run the workflow by hand) and the installers
-# appear in the run's artifacts.
+# Push a tag like v0.1.0 (or run the workflow by hand) and the installers are
+# attached to a draft GitHub Release. Check the draft, then press Publish.
 
 name: release
 
@@ -10,11 +10,18 @@ on:
   push:
     tags: ["v*"]
 
+# The runner needs this to create the release and upload the files.
+permissions:
+  contents: write
+
 jobs:
   build:
     name: build ${{ matrix.platform }}
     strategy:
       fail-fast: false
+      # One runner at a time: the first job creates the release, the next ones
+      # add their files to the same draft.
+      max-parallel: 1
       matrix:
         include:
           - platform: macos-latest
@@ -43,15 +50,36 @@ jobs:
       - name: Install frontend deps
         run: bun install
 
-      - name: Build the installers
+      - name: Build the installers and attach them to the release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: src-tauri
           args: ${{ matrix.args }} --bundles ${{ matrix.bundles }}
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: "Turbofetch v__VERSION__"
+          releaseBody: |
+            Turbofetch v__VERSION__
 
-      - name: Keep the installers
+            ### macOS
+            `Turbofetch_..._universal.dmg` runs on Apple Silicon and Intel Macs
+            (macOS 11 or newer). Open the `.dmg` and drag Turbofetch into
+            Applications.
+
+            ### Windows
+            `Turbofetch_..._x64-setup.exe` (installer) or the `.msi` package.
+            Windows 10 or newer.
+
+            ### First start on macOS
+            The app is not signed or notarized yet, so macOS may block it. Open
+            it once with a right-click, then Open. If macOS still refuses, run:
+
+                xattr -dr com.apple.quarantine /Applications/Turbofetch.app
+          releaseDraft: true
+          prerelease: false
+
+      - name: Keep the installers in the run
         uses: actions/upload-artifact@v4
         with:
           name: turbofetch-${{ matrix.platform }}
