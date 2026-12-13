@@ -34,6 +34,8 @@
     "active": true,
     "targets": "all",
     "category": "Utility",
+    "publisher": "Mutyx",
+    "copyright": "Copyright © 2026 Mutyx",
     "shortDescription": "High-throughput download manager",
     "longDescription": "Turbofetch downloads with preallocated positional writes, lock-free work stealing and adaptive HTTP/3 connections.",
     "icon": [
@@ -44,7 +46,8 @@
       "icons/icon.ico"
     ],
     "macOS": {
-      "minimumSystemVersion": "11.0"
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
     },
     "windows": {
       "webviewInstallMode": {

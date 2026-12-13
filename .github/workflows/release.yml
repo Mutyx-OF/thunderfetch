@@ -54,6 +54,11 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Ad-hoc signature: no Apple account and no certificate. Apple Silicon
+          # refuses to start unsigned apps from the internet, so this keeps macOS
+          # from calling Turbofetch damaged. Users still allow the first start.
+          # A real Developer ID identity replaces the "-" when you have one.
+          APPLE_SIGNING_IDENTITY: "-"
         with:
           projectPath: src-tauri
           args: ${{ matrix.args }} --bundles ${{ matrix.bundles }}
@@ -83,12 +88,26 @@ jobs:
             `extension/README.md` in the repository for the install steps.
 
             ### First start on macOS
-            The app is not signed or notarized yet, so macOS may block it. Open
-            it once with a right-click, then Open. If macOS still refuses, run:
+            The app is signed ad-hoc, which is free and needs no Apple account, but
+            it is not notarized by Apple. So macOS asks you to confirm the first
+            start: right-click Turbofetch, then choose Open. If macOS still
+            refuses, run this in Terminal:
 
                 xattr -dr com.apple.quarantine /Applications/Turbofetch.app
           releaseDraft: true
           prerelease: false
+
+      - name: Check the macOS signature
+        if: matrix.platform == 'macos-latest'
+        run: |
+          set -euo pipefail
+          app=$(find src-tauri/target -maxdepth 7 -name "Turbofetch.app" -type d | head -1)
+          [ -n "$app" ] || { echo "no Turbofetch.app bundle was built"; exit 1; }
+          echo "bundle: $app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dvv "$app" 2>&1 | tee /tmp/sig.txt
+          grep -q "Signature=adhoc" /tmp/sig.txt \
+            || { echo "the app is not ad-hoc signed"; exit 1; }
 
       - name: Keep the installers in the run
         uses: actions/upload-artifact@v4
