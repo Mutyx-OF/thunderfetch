@@ -37,6 +37,7 @@ export const icons: Record<string, string[]> = {
     "M13 3.5v5h5",
   ],
   plus: ["M12 5v14", "M5 12h14"],
+  clock: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7.5V12l3.2 2"],
   pause: ["M9 5v14", "M15 5v14"],
   play: ["m8 5 11 7-11 7z"],
   settings: [

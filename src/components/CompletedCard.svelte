@@ -22,12 +22,12 @@
 </script>
 
 <article
-  class="relative overflow-hidden rounded-card border border-[#10B981]/25 bg-card/90 px-3 py-2.5"
+  class="relative overflow-hidden rounded-card border border-mint/25 bg-card/90 px-3 py-2.5"
 >
-  <div class="pointer-events-none absolute inset-0 bg-[#10B981]/[0.045]"></div>
+  <div class="pointer-events-none absolute inset-0 bg-mint/[0.045]"></div>
   <div class="relative flex items-center gap-3">
     <div
-      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-[#10B981]/30 bg-[#10B981]/10 text-[#34D8A4]"
+      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-mint/30 bg-mint/10 text-mint-soft"
     >
       <Icon name="check" size={17} />
     </div>
@@ -40,9 +40,9 @@
         {fmt.size(download.total, 1)} <span class="text-faint">•</span> 100%
         {#if seeding}
           <span class="text-faint">•</span>
-          <span class="text-[#4FE3F6]">seeding</span>
+          <span class="text-accent-soft">seeding</span>
           <span class="text-faint">•</span>
-          <span class="text-[#8E99A7]">↑ {fmt.size(download.uploaded ?? 0, 1)}</span>
+          <span class="text-muted">↑ {fmt.size(download.uploaded ?? 0, 1)}</span>
           <span class="text-faint">•</span>
           ratio {ratio}
         {/if}
@@ -51,7 +51,7 @@
 
     <div class="shrink-0 text-right">
       <span
-        class="inline-flex items-center gap-1.5 rounded-control border border-[#10B981]/40 bg-[#10B981]/10 px-2 py-[3px] font-mono text-[11px] font-medium text-[#34D8A4]"
+        class="inline-flex items-center gap-1.5 rounded-control border border-mint/40 bg-mint/10 px-2 py-[3px] font-mono text-[11px] font-medium text-mint-soft"
       >
         <Icon name="check" size={11} /> {seeding ? "Seeding" : "Completed"}
       </span>
@@ -59,7 +59,7 @@
         <button
           type="button"
           onclick={() => onRemove(download.id)}
-          class="mt-1 rounded-chip border border-white/[0.10] px-1.5 py-[1px] font-mono text-[9px] text-[#AEB7C3] hover:border-rose-400/40 hover:text-rose-200"
+          class="mt-1 rounded-chip border border-white/[0.10] px-1.5 py-[1px] font-mono text-[9px] text-ink-soft hover:border-rose-400/40 hover:text-rose-200"
           title="Stop serving this torrent. The files stay on disk."
         >
           Stop seeding

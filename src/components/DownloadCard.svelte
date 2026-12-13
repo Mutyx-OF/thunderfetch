@@ -36,18 +36,18 @@
 
 <article
   class="group relative overflow-hidden rounded-card border bg-card px-3 py-2.5 transition-colors duration-200 {highlight
-    ? 'border-[#22D3EE]/45 shadow-[0_0_40px_-18px_rgba(34,211,238,0.55)]'
-    : 'border-[#2B323D]'}"
+    ? 'border-accent/45 shadow-[0_0_40px_-18px_var(--tf-accent-glow)]'
+    : 'border-hairline'}"
 >
   {#if highlight}
     <div
-      class="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_140%_at_0%_0%,rgba(34,211,238,0.10),transparent_58%)]"
+      class="pointer-events-none absolute inset-0 bg-linear-to-br from-accent/[0.09] via-transparent to-transparent"
     ></div>
   {/if}
 
   <div class="relative flex items-start gap-3">
     <div
-      class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-white/[0.07] bg-[#2A303B] text-[#C4CCD6]"
+      class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-white/[0.07] bg-hairline text-ink-soft"
     >
       <Icon name={fileIcon} size={18} />
     </div>
@@ -71,7 +71,7 @@
         <div class="flex shrink-0 items-center gap-2">
           {#if active}
             <span
-              class="rounded-control border border-[#22D3EE]/40 bg-[#22D3EE]/[0.08] px-2 py-[3px] font-mono text-[12px] font-medium text-[#4FE3F6] shadow-[0_0_18px_-6px_rgba(34,211,238,0.8)]"
+              class="rounded-control border border-accent/40 bg-accent/[0.08] px-2 py-[3px] font-mono text-[12px] font-medium text-accent-soft shadow-[0_0_18px_-6px_var(--tf-accent-glow)]"
             >
               {fmt.speed(download.speed)}
             </span>
@@ -89,12 +89,12 @@
 
           <div class="w-[86px] text-right">
             <span
-              class="inline-block rounded-chip border border-white/[0.10] px-1.5 py-[1px] font-mono text-[8.5px] font-medium tracking-[0.06em] text-[#AEB7C3] uppercase"
+              class="inline-block rounded-chip border border-white/[0.10] px-1.5 py-[1px] font-mono text-[8.5px] font-medium tracking-[0.06em] text-ink-soft uppercase"
             >
               {download.protocol}
             </span>
             <p class="mt-1 font-mono text-[10.5px] text-faint">
-              ETA: <span class="text-[#C6CDD7]">{fmt.eta(download.eta)}</span>
+              ETA: <span class="text-ink-soft">{fmt.eta(download.eta)}</span>
             </p>
           </div>
         </div>
@@ -105,24 +105,24 @@
       </div>
 
       <div class="mt-2 flex items-center justify-between gap-3">
-        <p class="truncate font-mono text-[9.5px] text-[#6C7683]">
+        <p class="truncate font-mono text-[9.5px] text-faint">
           {#if download.protocol === "BitTorrent"}
             Swarm:
-            <span class="text-[#8E99A7]">▸</span>
+            <span class="text-muted">▸</span>
             {download.peers ?? 0} peers
-            <span class="text-[#6C7683]">→</span>
+            <span class="text-faint">→</span>
             {download.seeders ?? 0} seeders
           {:else}
             Progress micro-metrics:
-            <span class="text-[#8E99A7]">▸</span>
+            <span class="text-muted">▸</span>
             {download.connections} parallel work-stealing segments active
-            <span class="text-[#6C7683]">→</span>
+            <span class="text-faint">→</span>
             dynamic worker chunks
           {/if}
         </p>
         <div class="flex shrink-0 items-center gap-2">
           {#if active}
-            <span class="font-mono text-[9.5px] text-[#6C7683]">{workers} in flight</span>
+            <span class="font-mono text-[9.5px] text-faint">{workers} in flight</span>
           {/if}
           <button
             type="button"

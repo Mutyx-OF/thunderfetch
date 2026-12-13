@@ -41,14 +41,14 @@
 >
   <defs>
     <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.30" />
-      <stop offset="65%" stop-color="#10B981" stop-opacity="0.10" />
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+      <stop offset="0%" stop-color="var(--tf-accent)" stop-opacity="0.30" />
+      <stop offset="65%" stop-color="var(--tf-mint)" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="var(--tf-mint)" stop-opacity="0" />
     </linearGradient>
     <linearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#0EA5B7" />
-      <stop offset="35%" stop-color="#22D3EE" />
-      <stop offset="100%" stop-color="#2EE6C5" />
+      <stop offset="0%" stop-color="var(--tf-accent-deep)" />
+      <stop offset="35%" stop-color="var(--tf-accent)" />
+      <stop offset="100%" stop-color="var(--tf-mint-soft)" />
     </linearGradient>
     <filter id={`${id}-glow`} x="-20%" y="-80%" width="140%" height="260%">
       <feGaussianBlur stdDeviation="3.2" result="blur" />

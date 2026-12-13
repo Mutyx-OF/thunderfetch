@@ -15,6 +15,19 @@ import { playChime } from "./sound";
 export type StatusFilter = "all" | "downloading" | "completed" | "paused" | "queued";
 export type CategoryFilter = "all" | FileCategory;
 
+/** A download that waits for its start time. */
+export type ScheduledJob = {
+  /** Local id, not the engine job id. */
+  id: string;
+  url: string;
+  filename: string;
+  quality: string;
+  /** Unix milliseconds. */
+  startAt: number;
+};
+
+const SCHEDULE_KEY = "turbofetch.schedule";
+
 const EMPTY_TELEMETRY: TelemetryFrame = {
   totalSpeed: 0,
   activeWorkers: 0,
@@ -56,6 +69,9 @@ class AppStore {
   torrentError = $state<string | null>(null);
   /** Short in-app banner, shown when a download or torrent finishes. */
   toast = $state<string | null>(null);
+  /** Downloads that wait for their start time. */
+  scheduled = $state<ScheduledJob[]>([]);
+  private scheduleTimer: ReturnType<typeof setInterval> | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private torrentUrl = $state("");
 
@@ -205,17 +221,88 @@ class AppStore {
     }
   }
 
+  /** Read the saved start times and watch for due jobs. */
+  initSchedule(): void {
+    try {
+      const raw = localStorage.getItem(SCHEDULE_KEY);
+      const saved: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(saved)) {
+        this.scheduled = (saved as ScheduledJob[])
+          .filter((job) => Boolean(job?.url) && Number.isFinite(job?.startAt))
+          .sort((a, b) => a.startAt - b.startAt);
+      }
+    } catch (error) {
+      console.warn("turbofetch: cannot read the schedule", error);
+    }
+    if (this.scheduleTimer) clearInterval(this.scheduleTimer);
+    this.scheduleTimer = setInterval(() => void this.runDue(), 15_000);
+    void this.runDue();
+  }
+
+  /** Keep the waiting list on this computer, so a reload does not drop it. */
+  private saveSchedule(): void {
+    try {
+      localStorage.setItem(SCHEDULE_KEY, JSON.stringify(this.scheduled));
+    } catch (error) {
+      console.warn("turbofetch: cannot save the schedule", error);
+    }
+  }
+
+  /** Start every job whose time has come. */
+  private async runDue(): Promise<void> {
+    const now = Date.now();
+    for (const job of this.scheduled.filter((item) => item.startAt <= now)) {
+      // No engine yet: keep the job and try again on the next tick.
+      if (!this.connected) return;
+      this.scheduled = this.scheduled.filter((item) => item.id !== job.id);
+      this.saveSchedule();
+      try {
+        const download = await bridge.addDownload(job.url, job.filename, job.quality);
+        if (!this.downloads.some((item) => item.id === download.id)) {
+          this.downloads = [download, ...this.downloads];
+        }
+        this.showToast(`Scheduled start · ${download.filename}`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.showToast(`Scheduled download failed · ${message}`);
+      }
+    }
+  }
+
+  /** Drop one waiting job. */
+  cancelScheduled(id: string): void {
+    this.scheduled = this.scheduled.filter((job) => job.id !== id);
+    this.saveSchedule();
+  }
+
   /** Submit the dialog: starts a confirmed capture, or a plain link. */
   async submitDownload(
     url: string,
     filename: string,
     quality: string,
+    startAt = 0,
   ): Promise<string | null> {
     if (isTorrentLink(url)) {
       await this.openTorrent(url.trim());
       return null;
     }
     const capture = this.capture;
+    // A browser capture starts now; only a typed link can wait.
+    if (!capture && startAt > Date.now()) {
+      this.scheduled = [
+        ...this.scheduled,
+        {
+          id: `sched-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          url: url.trim(),
+          filename: filename.trim(),
+          quality,
+          startAt,
+        },
+      ].sort((a, b) => a.startAt - b.startAt);
+      this.saveSchedule();
+      this.dismissDialog();
+      return null;
+    }
     if (!capture) return this.addDownload(url, filename, quality);
     if (!this.connected) return "The desktop app is not connected.";
     try {

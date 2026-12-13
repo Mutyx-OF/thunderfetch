@@ -1,15 +1,31 @@
 @import "tailwindcss";
 
-@theme {
-  --color-canvas: #16191e;
-  --color-card: #1f242d;
-  --color-card-hi: #242a34;
-  --color-hairline: #2a303b;
-  --color-accent: #22d3ee;
-  --color-mint: #10b981;
-  --color-ink: #e6eaf0;
-  --color-muted: #8a93a0;
-  --color-faint: #5d6672;
+/*
+  Theme tokens.
+
+  Every surface, hairline and text colour in the UI resolves through the
+  `--tf-*` variables below, so switching the theme on <html data-theme="…">
+  repaints the whole window at once. `@theme inline` makes Tailwind bake
+  `var(--tf-*)` straight into its utilities, which is what lets a theme
+  change at runtime.
+*/
+@theme inline {
+  --color-canvas: var(--tf-canvas);
+  --color-surface: var(--tf-surface);
+  --color-card: var(--tf-card);
+  --color-card-hi: var(--tf-card-hi);
+  --color-elevated: var(--tf-elevated);
+  --color-inset: var(--tf-inset);
+  --color-hairline: var(--tf-hairline);
+  --color-accent: var(--tf-accent);
+  --color-accent-soft: var(--tf-accent-soft);
+  --color-accent-deep: var(--tf-accent-deep);
+  --color-mint: var(--tf-mint);
+  --color-mint-soft: var(--tf-mint-soft);
+  --color-ink: var(--tf-ink);
+  --color-ink-soft: var(--tf-ink-soft);
+  --color-muted: var(--tf-muted);
+  --color-faint: var(--tf-faint);
 
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -20,6 +36,143 @@
   --radius-card: 12px;
   --radius-control: 8px;
   --radius-chip: 6px;
+}
+
+/* Midnight: the default cyan on near-black slate. */
+:root {
+  --tf-canvas: #16191e;
+  --tf-surface: #1a1e25;
+  --tf-card: #1f242d;
+  --tf-card-hi: #242a34;
+  --tf-elevated: #1b2027;
+  --tf-inset: #14181e;
+  --tf-hairline: #2a303b;
+
+  --tf-ink: #e6eaf0;
+  --tf-ink-soft: #c3cbd6;
+  --tf-muted: #8a93a0;
+  --tf-faint: #6c7683;
+
+  --tf-accent: #22d3ee;
+  --tf-accent-soft: #7debf9;
+  --tf-accent-deep: #0e7c8c;
+  --tf-mint: #10b981;
+  --tf-mint-soft: #34d8a4;
+
+  /* Derived colours, recalculated from the accent of the active theme. */
+  --tf-accent-glow: color-mix(in srgb, var(--tf-accent) 55%, transparent);
+  --tf-accent-wash: color-mix(in srgb, var(--tf-accent) 12%, transparent);
+  --tf-accent-line: color-mix(in srgb, var(--tf-accent) 45%, transparent);
+}
+
+/* Steel: cool neutral grey with an ice-blue accent. */
+:root[data-theme="steel"] {
+  --tf-canvas: #15181c;
+  --tf-surface: #191d22;
+  --tf-card: #1e232a;
+  --tf-card-hi: #252b33;
+  --tf-elevated: #1b2026;
+  --tf-inset: #12161a;
+  --tf-hairline: #2b323a;
+
+  --tf-ink: #e7ebf0;
+  --tf-ink-soft: #c2cbd5;
+  --tf-muted: #8b96a3;
+  --tf-faint: #6d7885;
+
+  --tf-accent: #7dd3fc;
+  --tf-accent-soft: #bae6fd;
+  --tf-accent-deep: #0e6c9c;
+  --tf-mint: #5eead4;
+  --tf-mint-soft: #99f6e4;
+}
+
+/* Verdant: emerald accent on a green-black shell. */
+:root[data-theme="verdant"] {
+  --tf-canvas: #101713;
+  --tf-surface: #141c17;
+  --tf-card: #18231c;
+  --tf-card-hi: #1e2b23;
+  --tf-elevated: #16201a;
+  --tf-inset: #0e1411;
+  --tf-hairline: #26362c;
+
+  --tf-ink: #e6f0ea;
+  --tf-ink-soft: #c1d6c9;
+  --tf-muted: #8a9d92;
+  --tf-faint: #6a7d72;
+
+  --tf-accent: #34d399;
+  --tf-accent-soft: #86efc4;
+  --tf-accent-deep: #12735a;
+  --tf-mint: #22d3ee;
+  --tf-mint-soft: #67e8f9;
+}
+
+/* Aurora: violet accent with cyan highlights. */
+:root[data-theme="aurora"] {
+  --tf-canvas: #15141f;
+  --tf-surface: #191826;
+  --tf-card: #1e1d2e;
+  --tf-card-hi: #252338;
+  --tf-elevated: #1b1a2a;
+  --tf-inset: #131220;
+  --tf-hairline: #2e2c42;
+
+  --tf-ink: #e9e7f6;
+  --tf-ink-soft: #cbc6e6;
+  --tf-muted: #9590ae;
+  --tf-faint: #736e8c;
+
+  --tf-accent: #a78bfa;
+  --tf-accent-soft: #c9b8ff;
+  --tf-accent-deep: #6d4fd1;
+  --tf-mint: #22d3ee;
+  --tf-mint-soft: #67e8f9;
+}
+
+/* Ember: warm amber accent on a charcoal shell. */
+:root[data-theme="ember"] {
+  --tf-canvas: #1a1413;
+  --tf-surface: #201918;
+  --tf-card: #261e1c;
+  --tf-card-hi: #2e2422;
+  --tf-elevated: #221a19;
+  --tf-inset: #171110;
+  --tf-hairline: #3a2c29;
+
+  --tf-ink: #f4e9e4;
+  --tf-ink-soft: #ddc8c0;
+  --tf-muted: #a89290;
+  --tf-faint: #8a7472;
+
+  --tf-accent: #fb923c;
+  --tf-accent-soft: #fdba74;
+  --tf-accent-deep: #9a5417;
+  --tf-mint: #fbbf24;
+  --tf-mint-soft: #fcd34d;
+}
+
+/* Rosewood: muted rose accent with a violet secondary. */
+:root[data-theme="rosewood"] {
+  --tf-canvas: #1a1417;
+  --tf-surface: #201a1e;
+  --tf-card: #261e23;
+  --tf-card-hi: #2e242a;
+  --tf-elevated: #221a1f;
+  --tf-inset: #171114;
+  --tf-hairline: #3a2c34;
+
+  --tf-ink: #f5e9ee;
+  --tf-ink-soft: #dfc8d2;
+  --tf-muted: #ab909c;
+  --tf-faint: #8a7280;
+
+  --tf-accent: #fb7185;
+  --tf-accent-soft: #fda4af;
+  --tf-accent-deep: #9f1239;
+  --tf-mint: #a78bfa;
+  --tf-mint-soft: #c4b5fd;
 }
 
 html,
@@ -35,7 +188,7 @@ body {
 
 body {
   margin: 0;
-  color: var(--color-ink);
+  color: var(--tf-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -49,22 +202,26 @@ body {
 }
 
 ::selection {
-  background: rgb(34 211 238 / 0.25);
+  background: color-mix(in srgb, var(--tf-accent) 30%, transparent);
 }
 
 /* Thin glassy scrollbars for the download list. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #333b47 transparent;
+  scrollbar-color: var(--tf-hairline) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #333b47;
+  background: var(--tf-hairline);
   border-radius: 999px;
   border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--tf-muted);
   background-clip: content-box;
 }
 *::-webkit-scrollbar-track {
@@ -79,6 +236,11 @@ body {
 .no-drag {
   app-region: no-drag;
   -webkit-app-region: no-drag;
+}
+
+/* One-pixel top highlight that makes a panel read as glass, not as a slab. */
+.sheen {
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.045);
 }
 
 @keyframes pulse-glow {

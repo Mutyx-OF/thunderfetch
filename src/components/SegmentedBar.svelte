@@ -36,16 +36,16 @@
 >
   {#each blocks as segment, i (i)}
     {@const pct = Math.max(0, Math.min(1, segment.written)) * 100}
-    <div class="relative h-full flex-1 overflow-hidden rounded-[2px] bg-[#2C333E]">
+    <div class="relative h-full flex-1 overflow-hidden rounded-[2px] bg-hairline">
       {#if pct > 0}
         <div
           class="absolute inset-y-0 left-0 rounded-[2px]"
           style={`width:${pct}%;background:${
             complete || segment.stolen
-              ? "linear-gradient(90deg,#22D3EE,#10B981)"
-              : "linear-gradient(90deg,#0E7C8C,#22D3EE)"
+              ? "linear-gradient(90deg,var(--tf-accent),var(--tf-mint))"
+              : "linear-gradient(90deg,var(--tf-accent-deep),var(--tf-accent))"
           };box-shadow:0 0 ${
-            pct < 100 ? "10px rgba(34,211,238,.85)" : "7px rgba(16,185,129,.55)"
+            pct < 100 ? "10px var(--tf-accent-glow)" : "7px color-mix(in srgb, var(--tf-mint) 55%, transparent)"
           }`}
         ></div>
       {/if}
