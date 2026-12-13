@@ -97,19 +97,29 @@ jobs:
           releaseDraft: true
           prerelease: false
 
-      - name: Check the macOS signature
+      - name: Check the DMG and its signature
         if: matrix.platform == 'macos-latest'
         run: |
           set -euo pipefail
-          # The Cargo workspace sits at the repo root, so the bundle lands in
-          # target/, not src-tauri/target/.
-          app=$(find . -maxdepth 8 -name "Turbofetch.app" -type d -not -path "*/node_modules/*" 2>/dev/null | head -1)
-          [ -n "$app" ] || { echo "no Turbofetch.app bundle was built"; exit 1; }
-          echo "bundle: $app"
+          # The Cargo workspace sits at the repo root, so the DMG lands in
+          # target/, not src-tauri/target/. Tauri deletes the .app after it
+          # builds the DMG, so the DMG is what we check.
+          dmg=$(find . -maxdepth 8 -name "*.dmg" -type f -not -path "*/node_modules/*" 2>/dev/null | head -1)
+          [ -n "$dmg" ] || { echo "no DMG was built"; exit 1; }
+          echo "dmg: $dmg"
+          hdiutil verify "$dmg"
+
+          hdiutil attach "$dmg" -nobrowse -readonly
+          volume=$(ls -d /Volumes/Turbofetch* | head -1)
+          trap 'hdiutil detach "$volume" >/dev/null 2>&1 || true' EXIT
+
+          app="$volume/Turbofetch.app"
+          [ -d "$app" ] || { echo "no Turbofetch.app inside the DMG"; exit 1; }
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -dvv "$app" 2>&1 | tee /tmp/sig.txt
           grep -q "Signature=adhoc" /tmp/sig.txt \
             || { echo "the app is not ad-hoc signed"; exit 1; }
+          echo "the DMG is intact and the app is signed ad-hoc"
 
   # The extension needs no compiler: it is plain JavaScript. Both browser
   # builds are zipped and added to the same draft release.
