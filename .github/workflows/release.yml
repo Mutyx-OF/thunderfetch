@@ -101,7 +101,9 @@ jobs:
         if: matrix.platform == 'macos-latest'
         run: |
           set -euo pipefail
-          app=$(find src-tauri/target -maxdepth 7 -name "Turbofetch.app" -type d | head -1)
+          # The Cargo workspace sits at the repo root, so the bundle lands in
+          # target/, not src-tauri/target/.
+          app=$(find . -maxdepth 8 -name "Turbofetch.app" -type d -not -path "*/node_modules/*" 2>/dev/null | head -1)
           [ -n "$app" ] || { echo "no Turbofetch.app bundle was built"; exit 1; }
           echo "bundle: $app"
           codesign --verify --deep --strict --verbose=2 "$app"
