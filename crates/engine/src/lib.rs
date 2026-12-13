@@ -254,6 +254,8 @@ struct Job {
     error: Mutex<Option<String>>,
     telemetry: Arc<Telemetry>,
     queue: Mutex<Option<Arc<WorkQueue>>>,
+    /// Byte intervals that reached the destination file in this run.
+    written_map: Mutex<IntervalSet>,
     cancel: Mutex<CancellationToken>,
     running: AtomicBool,
     /// True when the user paused this job, so the next launch leaves it alone.
@@ -303,6 +305,7 @@ impl Job {
             error: Mutex::new(None),
             telemetry: Telemetry::new(total),
             queue: Mutex::new(None),
+            written_map: Mutex::new(IntervalSet::new()),
             cancel: Mutex::new(CancellationToken::new()),
             running: AtomicBool::new(false),
             paused_by_user: AtomicBool::new(false),
@@ -318,6 +321,11 @@ impl Job {
 
     fn set_total(&self, value: u64) {
         self.total.store(value, Ordering::Release);
+    }
+
+    /// Remember one byte interval that reached the destination file.
+    fn record_written(&self, start: u64, end: u64) {
+        self.written_map.lock().insert(start, end);
     }
 
     fn display_path(&self) -> String {
@@ -982,6 +990,18 @@ async fn download(engine: &Arc<Engine>, job: &Arc<Job>) -> Result<RunOutcome> {
     };
     let file = Arc::new(file);
 
+    // Bytes kept from an earlier run are already on disk, so count them as
+    // covered; the final check must only see this run's gaps.
+    let mut covered = IntervalSet::new();
+    if partial {
+        let mut cursor = 0u64;
+        for range in &missing {
+            covered.insert(cursor, range.start);
+            cursor = range.end;
+        }
+        covered.insert(cursor, job.total());
+    }
+
     let queue = if fresh_queue {
         WorkQueue::new(job.total(), engine.config.chunk_size, engine.config.min_chunk)
     } else {
@@ -993,6 +1013,7 @@ async fn download(engine: &Arc<Engine>, job: &Arc<Job>) -> Result<RunOutcome> {
         )
     };
     *job.queue.lock() = Some(Arc::clone(&queue));
+    *job.written_map.lock() = covered;
     job.telemetry.reset_written(queue.completed());
     job.telemetry.set_total(job.total());
     *job.status.lock() = JobStatus::Downloading;
@@ -1140,6 +1161,25 @@ async fn download(engine: &Arc<Engine>, job: &Arc<Job>) -> Result<RunOutcome> {
     if queue.remaining() > 0 {
         return Err(first_error
             .unwrap_or_else(|| EngineError::Worker("transfer stopped before completion".into())));
+    }
+
+    // Last line of defence: never publish a file with zero-filled holes, even
+    // if the progress accounting is wrong. The checkpoint stays, so the next
+    // resume fetches only the missing ranges.
+    let mut coverage = job.written_map.lock().clone();
+    coverage.normalize();
+    let missing_ranges = coverage.missing(job.total());
+    if !missing_ranges.is_empty() {
+        let bytes: u64 = missing_ranges.iter().map(|range| range.len()).sum();
+        tracing::error!(
+            id = %job.id,
+            ranges = missing_ranges.len(),
+            bytes,
+            "download stopped with holes; not finalizing"
+        );
+        return Err(EngineError::Worker(format!(
+            "{bytes} bytes were never stored on disk"
+        )));
     }
 
     finalize(engine, job, file).await?;
@@ -1608,7 +1648,6 @@ async fn stream_once(context: &WorkerContext, claim: &scheduler::Claim) -> Resul
     let mut buffer = BytesMut::with_capacity(context.buffer_size);
     let mut buffer_start = start;
     let mut cursor = start;
-    let mut live_end = end;
 
     while let Some(item) = stream.next().await {
         if context.cancel.is_cancelled() {
@@ -1618,7 +1657,7 @@ async fn stream_once(context: &WorkerContext, claim: &scheduler::Claim) -> Resul
             return Err(EngineError::Cancelled);
         }
         let chunk = item?;
-        live_end = claim.end.load(Ordering::Acquire);
+        let live_end = claim.end.load(Ordering::Acquire);
 
         if cursor >= live_end {
             // A faster worker stole this tail; drop the connection.
@@ -1639,15 +1678,18 @@ async fn stream_once(context: &WorkerContext, claim: &scheduler::Claim) -> Resul
         flush(context, &mut buffer, buffer_start, claim).await?;
     }
     claim.position.store(cursor, Ordering::Release);
-    if cursor < live_end {
+    // Re-read the sentinel: a steal may have landed during the last chunk, and
+    // that tail is no longer this worker's to fetch.
+    let tail_end = claim.end.load(Ordering::Acquire);
+    if cursor < tail_end {
         // The body ended before the range did. Report it instead of letting
         // the queue mark the range as finished, which would leave a hole.
         return Err(EngineError::Worker(format!(
             "short body: {} of {} bytes for range {}-{}",
             cursor - start,
-            live_end - start,
+            tail_end - start,
             start,
-            live_end
+            tail_end
         )));
     }
     Ok(())
@@ -1682,7 +1724,8 @@ async fn flush(
     .map_err(|error| EngineError::Worker(error.to_string()))??;
 
     claim.position.store(offset + len, Ordering::Release);
-    tracing::debug!(id = %context.job.id, offset, len, "wrote chunk");
+    context.job.record_written(offset, offset + len);
+    tracing::debug!(offset, len, "wrote chunk");
     context.job.telemetry.add_written(len);
     context.engine.counters.add_disk_bytes(len);
     let _ = context.checkpoint.send((offset, offset + len));

@@ -203,10 +203,11 @@ impl WorkQueue {
     pub fn completed(&self) -> u64 {
         let mut done = self.baseline + self.closed.load(Ordering::Relaxed);
         for lease in self.leases.lock().iter() {
-            done += lease
-                .position
-                .load(Ordering::Relaxed)
-                .saturating_sub(lease.start);
+            // A stolen lease can flush one buffer past its new end. Those bytes
+            // belong to the thief, so count only up to the live end.
+            let end = lease.end.load(Ordering::Relaxed);
+            let position = lease.position.load(Ordering::Relaxed).min(end);
+            done += position.saturating_sub(lease.start);
         }
         done.min(self.total)
     }
@@ -295,10 +296,17 @@ impl WorkQueue {
     }
 
     /// Close a claim and account for its written bytes.
+    ///
+    /// The count stops at the live end. A worker that loses its tail keeps
+    /// flushing until its next sentinel read, so its cursor can pass the cut
+    /// the thief now owns. Counting those bytes twice would make the queue
+    /// look finished while a chunk is still missing, and the engine would then
+    /// abort the workers and leave a zero-filled hole in the file.
     pub fn finish(&self, claim: &Claim) {
         let written = claim
             .position
-            .load(Ordering::Relaxed)
+            .load(Ordering::Acquire)
+            .min(claim.end.load(Ordering::Acquire))
             .saturating_sub(claim.range.start);
         self.closed.fetch_add(written, Ordering::Relaxed);
         self.leases.lock().retain(|lease| lease.id != claim.id);
@@ -395,6 +403,30 @@ mod tests {
         );
         assert_eq!(queue.completed(), 4_000);
         assert_eq!(queue.remaining(), 6_000);
+    }
+
+    #[test]
+    fn stolen_overtake_is_not_counted_twice() {
+        // One chunk only, so the second claim must steal instead of allocating.
+        let queue = WorkQueue::new(1024 * 1024, 1024 * 1024, 64 * 1024);
+        let victim = queue.claim(1).expect("victim claim");
+        assert_eq!(victim.range, Range::new(0, 1024 * 1024));
+
+        victim.position.store(700 * 1024, Ordering::SeqCst);
+        let thief = queue.claim(2).expect("thief claim");
+        assert!(thief.stolen);
+        let cut = 700 * 1024 + (1024 * 1024 - 700 * 1024) / 2;
+        assert_eq!(thief.range.start, cut);
+
+        // The victim flushes one more buffer that runs past the new cut.
+        victim.position.store(900 * 1024, Ordering::SeqCst);
+        queue.finish(&victim);
+        assert_eq!(queue.completed(), cut);
+
+        thief.position.store(thief.range.end, Ordering::SeqCst);
+        queue.finish(&thief);
+        assert_eq!(queue.completed(), 1024 * 1024);
+        assert!(queue.completed() <= queue.total());
     }
 
     #[test]
