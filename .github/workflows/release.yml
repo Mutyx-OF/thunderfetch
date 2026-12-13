@@ -71,6 +71,17 @@ jobs:
             `Turbofetch_..._x64-setup.exe` (installer) or the `.msi` package.
             Windows 10 or newer.
 
+            ### Browser extension
+            `turbofetch-capture-chromium.zip` is the Chrome, Edge and Brave
+            build. Unzip it, then load it from `chrome://extensions` with
+            Developer mode and **Load unpacked**. `turbofetch-capture-firefox.zip`
+            is the Firefox build; Firefox signs extensions, so load it from
+            `about:debugging` as a temporary add-on, or send it to
+            addons.mozilla.org for signing.
+
+            The extension needs the Turbofetch native host. See
+            `extension/README.md` in the repository for the install steps.
+
             ### First start on macOS
             The app is not signed or notarized yet, so macOS may block it. Open
             it once with a right-click, then Open. If macOS still refuses, run:
@@ -88,3 +99,63 @@ jobs:
             src-tauri/target/**/release/bundle/dmg/*.dmg
             src-tauri/target/**/release/bundle/nsis/*.exe
             src-tauri/target/**/release/bundle/msi/*.msi
+
+  # The extension needs no compiler: it is plain JavaScript. Both browser
+  # builds are zipped and added to the same draft release.
+  extension:
+    name: package the extension
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Zip the Chrome and Firefox builds
+        run: |
+          set -euo pipefail
+          mkdir -p stage/chromium stage/firefox out
+
+          # Chrome, Edge and Brave read manifest.json.
+          cp -R extension/. stage/chromium/
+          rm -f stage/chromium/manifest.firefox.json \
+                stage/chromium/app.turbofetch.host.*.json \
+                stage/chromium/README.md
+
+          # Firefox reads its own manifest, which must be named manifest.json.
+          cp -R extension/. stage/firefox/
+          mv stage/firefox/manifest.firefox.json stage/firefox/manifest.json
+          rm -f stage/firefox/app.turbofetch.host.*.json stage/firefox/README.md
+
+          (cd stage/chromium && zip -qr "$GITHUB_WORKSPACE/out/turbofetch-capture-chromium.zip" .)
+          (cd stage/firefox && zip -qr "$GITHUB_WORKSPACE/out/turbofetch-capture-firefox.zip" .)
+          ls -l out
+
+      - name: Check that each zip starts with a manifest
+        run: |
+          set -euo pipefail
+          for zipfile in out/*.zip; do
+            unzip -l "$zipfile" | grep -q 'manifest.json' \
+              || { echo "$zipfile has no manifest.json"; exit 1; }
+            unzip -p "$zipfile" manifest.json | grep -q '"manifest_version"' \
+              || { echo "$zipfile has a broken manifest"; exit 1; }
+            echo "$zipfile is valid"
+          done
+
+      - name: Attach the extension to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ github.ref_type == 'tag' && github.ref_name || '' }}"
+          if [ -z "$tag" ]; then
+            version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json | head -1)
+            tag="v$version"
+          fi
+          echo "release tag: $tag"
+          gh release upload "$tag" out/*.zip --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Keep the extension zips in the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: turbofetch-extension
+          if-no-files-found: error
+          path: out/*.zip
